@@ -68,5 +68,19 @@ This design separates configuration logic from system execution, allowing flexib
 
 ## Running the Installer
 
+The installer currently runs in demo mode: it never touches disks, packages or accounts.
+
 ```bash
-python -m installer.core.installer
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m installer.ui.textual.app
+```
+
+Run the tests:
+
+```bash
+python -m unittest discover -s tests
+```
+
+See [docs/roadmap.md](docs/roadmap.md) for where the project is heading.

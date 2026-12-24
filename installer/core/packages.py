@@ -1,37 +1,58 @@
 PACKAGE_MAP = {
     "browser": {
-        "package": "firefox",
-        "source": "pacman"
+        "package": "firefox-esr",
+        "source": "apt"
     },
+
     "code_editor": {
-        "package": "visual-studio-code-bin",
-        "source": "aur"
-    },
-    "media_player": {
-        "package": "vlc",
-        "source": "pacman"
-    },
-    "office_tools": {
-        "package": "org.libreoffice.LibreOffice",
+        "package": "com.vscodium.codium",
         "source": "flatpak"
     },
+
+    "media_player": {
+        "package": "vlc",
+        "source": "apt"
+    },
+
+    "office_tools": {
+        "package": "libreoffice",
+        "source": "apt"
+    },
+
     "git": {
         "package": "git",
-        "source": "pacman"
+        "source": "apt"
     }
 }
+
+
 DE_PACKAGES = {
-    "xfce": "xfce4 xfce4-goodies",
-    "kde": "plasma kde-applications",
-    "gnome": "gnome"
+    "xfce": {
+        "package": "xfce4 xfce4-goodies",
+        "source": "apt"
+    },
+
+    "kde": {
+        "package": "kde-plasma-desktop",
+        "source": "apt"
+    },
+
+    "gnome": {
+        "package": "gnome",
+        "source": "apt"
+    }
 }
 
-def get_install_command(pkg, manager):
-    if manager == "pacman":
-        return f"sudo pacman -S --needed --noconfirm {pkg}"
-    elif manager == "apt":
+
+def get_install_command(pkg, source):
+    if source == "apt":
         return f"sudo apt install -y {pkg}"
+
+    elif source == "flatpak":
+        return f"flatpak install -y flathub {pkg}"
+
     else:
-        return f"# Unknown package manager for {pkg}"
+        return f"# Unknown package source for {pkg}"
+
 
 #ARCH PACMAN USED ONLY FOR WHEN TESTING

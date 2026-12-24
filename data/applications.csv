@@ -1,0 +1,6 @@
+widget_id,config_id,label,default_selected
+browser,browser,Firefox ESR — web browser,true
+code,code_editor,VSCodium — code editor,true
+media,media_player,VLC — media player,true
+office,office_tools,LibreOffice — office tools,true
+git,git,Git — development tools,true

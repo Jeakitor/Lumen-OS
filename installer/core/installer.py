@@ -1,13 +1,11 @@
 from installer.core.logger import setup_logger, log
 from installer.core.hardware import detect_hardware
-#3
-import subprocess
-#
 from installer.core.packages import PACKAGE_MAP, DE_PACKAGES
+from installer.models.install_config import InstallConfig, UserConfig
+
+import subprocess
 import getpass
 import os
-
-
 
 def choose_profile():
     print("\nChoose installation profile:")
@@ -171,6 +169,38 @@ def create_user():
         "type": user_type
     }
 
+def build_install_config():
+    """Collect user selections and return an InstallConfig object."""
+
+    profile = choose_profile()
+
+    if profile == "minimal":
+        de = None
+        apps = []
+    else:
+        de = choose_de()
+        apps = choose_apps()
+
+    timezone = choose_timezone()
+    keyboard = choose_keyboard()
+    user_data = create_user()
+    disk_mode = choose_disk()
+
+    user = UserConfig(
+        username=user_data["username"],
+        password=user_data["password"],
+        user_type=user_data["type"]
+    )
+
+    return InstallConfig(
+        desktop=de,
+        applications=apps,
+        timezone=timezone,
+        keyboard=keyboard,
+        user=user,
+        disk_mode=disk_mode
+    )
+
 ###
 def get_install_command(pkg, source):
     if source == "pacman":
@@ -203,72 +233,76 @@ def choose_disk():
 
 
 #
-def simulate_install(profile, de, apps, user, timezone, keyboard, disk_mode, execute=False):
+def simulate_install(config, execute=False):
     pm = detect_package_manager()
 
     print("\n=== Installation Plan ===")
     print("Installing base system...")
 
     # Desktop Environment
-    if de:
-        pkg = DE_PACKAGES.get(de, {}).get(pm)
+    if config.desktop:
+        package_info = DE_PACKAGES.get(config.desktop)
 
-        if pkg:
-            cmd = get_install_command(pkg, pm)
+        if package_info:
+            pkg = package_info.get("package")
+            source = package_info.get("source")
 
-            if execute:
-                subprocess.run(cmd, shell=True)
-            else:
-                print(f" - {cmd}")
-        else:
-            print(f" - No package found for DE: {de}")
-
-    # Applications
-    if apps:
-        print("Installing selected applications:")
-
-        for app in apps:
-            pkg = PACKAGE_MAP.get(app, {}).get(pm)
-
-            if pkg:
-                cmd = get_install_command(pkg, pm)
+            if pkg and source:
+                cmd = get_install_command(pkg, source)
 
                 if execute:
                     subprocess.run(cmd, shell=True)
                 else:
                     print(f" - {cmd}")
             else:
+                print(
+                    f" - Incomplete package definition "
+                    f"for DE: {config.desktop}"
+                )
+        else:
+            print(f" - No package found for DE: {config.desktop}")
+
+    # Applications
+    if config.applications:
+        print("Installing selected applications:")
+
+        for app in config.applications:
+            package_info = PACKAGE_MAP.get(app)
+
+            if package_info:
+                pkg = package_info.get("package")
+                source = package_info.get("source")
+
+                if pkg and source:
+                    cmd = get_install_command(pkg, source)
+
+                    if execute:
+                        subprocess.run(cmd, shell=True)
+                    else:
+                        print(f" - {cmd}")
+                else:
+                    print(f" - Incomplete package definition for app: {app}")
+            else:
                 print(f" - No package found for app: {app}")
     else:
         print("No additional applications selected")
 
     # User
-    print(f"Creating user: {user['username']}")
-    print(f"User type: {user['type']}")
+    if config.user:
+        print(f"Creating user: {config.user.username}")
+        print(f"User type: {config.user.user_type}")
 
-    # System config
-    print(f"Setting timezone: {timezone}")
-    print(f"Setting keyboard layout: {keyboard}")
-
-    # Profile
-    if profile == "minimal":
-        print("Minimal setup: no extra packages")
+    # System configuration
+    print(f"Setting timezone: {config.timezone}")
+    print(f"Setting keyboard layout: {config.keyboard}")
 
     # Disk
-    print(f"Disk setup mode: {disk_mode}")
+    print(f"Disk setup mode: {config.disk_mode}")
 
-    if disk_mode == "auto":
+    if config.disk_mode == "auto":
         print("Partitioning disk automatically...")
     else:
         print("Manual partitioning selected (not implemented)")
-
-    print(f"Disk setup mode: {disk_mode}")
-    
-    if disk_mode == "auto":
-        print("Partitioning disk automatically...")
-    else:
-        print("Manual partitioning selected (not implemented)")
-
 
 def main():
     ##
@@ -286,53 +320,55 @@ def main():
         print(f"{key.upper()}: {value}")
 
     pm = detect_package_manager()
-    profile = choose_profile()
-    
-    if profile == "minimal":
-        de = None
-        apps = []
-    else:
-        de = choose_de()
-        apps = choose_apps()
-    
-    timezone = choose_timezone()
-    keyboard = choose_keyboard()
-    user = create_user()
-    disk_mode = choose_disk()
-        
+    config = build_install_config()   
+
     print("\n==============================")
     print("\n=== Installation Summary ===")
-    print(f"Profile: {profile}")
-    print(f"Desktop Environment: {de}")
-    print(f"Apps: {apps}")
-    print(f"Keyboard: {keyboard}")
-    print(f"Timezone: {timezone}")
-    print(f"Disk Mode: {disk_mode}")
-    print(f"User: {user['username']} ({user['type']})")
+    print(f"Desktop Environment: {config.desktop}")
+    print(f"Apps: {config.applications}")
+    print(f"Keyboard: {config.keyboard}")
+    print(f"Timezone: {config.timezone}")
+    print(f"Disk Mode: {config.disk_mode}")
 
-
-    ###
+    if config.user:
+        print(
+            f"User: {config.user.username} "
+            f"({config.user.user_type})"
+        )
+        ###
     print("\nThis installer will now apply your configuration:")
     print("\n=== Commands to be executed ===")
 
-    #KEYBOARD FIX TIME ADD
-    print(f"timedatectl set-timezone {timezone}")
-    print(f"loadkeys {keyboard}")
-    
-    # Preview DE install, implemented with abstraction 20th april
-    if de:
-         pkg = DE_PACKAGES.get(de, {}).get(pm)
-    if pkg:
-        print(get_install_command(pkg, pm))
+    print(f"timedatectl set-timezone {config.timezone}")
+    print(f"loadkeys {config.keyboard}")
 
-    for app in apps:
-        pkg = PACKAGE_MAP.get(app, {}).get(pm)
-        if pkg:
-            print(get_install_command(pkg, pm))
-        
-    
-    log(f"Final selection → Profile: {profile}, DE: {de}, Apps: {apps}")
+    if config.desktop:
+        package_info = DE_PACKAGES.get(config.desktop)
 
+        if package_info:
+            print(get_install_command(package_info["package"], package_info["source"]))
+        else:
+            print(f"No package found for desktop: {config.desktop}")
+
+    for app in config.applications:
+        package_info = PACKAGE_MAP.get(app)
+
+        if package_info:
+            pkg = package_info.get("package")
+            source = package_info.get("source")
+
+            if pkg and source:
+                print(get_install_command(pkg, source))
+            else:
+                print(f"Incomplete package definition for app: {app}")
+        else:
+            print(f"No package found for app: {app}")
+
+    log(
+        f"Final selection → "
+        f"DE: {config.desktop}, "
+        f"Apps: {config.applications}"
+    )
     #
     print("\nChoose installation mode:")
     print("1. Simulate (safe)")
@@ -343,10 +379,11 @@ def main():
     if mode == "2":
         confirm = input("\n This will run real install commands. Continue? (y/n): ").lower()
         if confirm == "y":
-            simulate_install(profile, de, apps, user, timezone, keyboard, disk_mode, execute=True)
+            simulate_install(config, execute=True)
         else:
             print("Execution cancelled.")
     else:    
-        simulate_install(profile, de, apps, user, timezone, keyboard, disk_mode, execute=False)  
+        simulate_install(config, execute=False)
 if __name__ == "__main__":
     main()
+
