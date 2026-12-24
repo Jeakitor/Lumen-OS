@@ -1,0 +1,4 @@
+# Same version Debian 13 ships as python3-textual, so dev matches the ISO.
+textual==2.1.2
+# Windows has no built-in timezone database. Debian does.
+tzdata; sys_platform == "win32"

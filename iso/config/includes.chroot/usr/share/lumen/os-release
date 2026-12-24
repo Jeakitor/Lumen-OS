@@ -1,0 +1,7 @@
+NAME="Lumen OS"
+PRETTY_NAME="Lumen OS — Student Edition"
+ID=lumen
+ID_LIKE=debian
+VERSION_ID="0.1-demo"
+VERSION="0.1 Demo"
+HOME_URL="https://www.debian.org/"
